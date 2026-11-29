@@ -1,6 +1,6 @@
 # Flagsmith Experiment — One-Time vs Monthly Donation A/B Test
 
-A simple, e-commerce-style rescue dog donation app built with Next.js + Tailwind CSS and **Flagsmith Experimentation**.
+A rescue dog donation app built with Next.js + Tailwind CSS and **Flagsmith Experimentation**.
 
 Visitors browse 6 ill dogs needing care, pick any dog, and complete a simulated donation while Flagsmith splits traffic 50/50 to test whether **One-Time Default** or **Monthly Default** converts better.
 
