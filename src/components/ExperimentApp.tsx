@@ -59,13 +59,14 @@ function DonationWorkspace({
   const experimentFlag = useExperiment(EXPERIMENT_FLAG);
 
   const liveVariant = normalizeVariant(
-    experimentFlag?.value ?? fs.getValue(EXPERIMENT_FLAG)
+    experimentFlag?.value ?? fs.getValue(EXPERIMENT_FLAG),
+    experimentFlag?.variant
   );
   const isEnrolled = Boolean(experimentFlag?.experiment?.inExperiment);
 
   const [useLocalOverride, setUseLocalOverride] = useState(!isLiveFlagsmith);
   const [localVariant, setLocalVariant] =
-    useState<FrequencyVariant>("one_time_default");
+    useState<FrequencyVariant>("monthly_only");
 
   const [selectedDogId, setSelectedDogId] = useState<string | null>(null);
   const [donationResult, setDonationResult] = useState<DonationResult | null>(

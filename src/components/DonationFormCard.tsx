@@ -27,16 +27,20 @@ export function DonationFormCard({
   variant,
   onDonate,
 }: DonationFormCardProps) {
-  const defaultFrequency: DonationFrequency =
-    variant === "monthly_default" ? "monthly" : "one_time";
+  const hasOneTimeOption = variant === "with_one_time";
 
-  const [frequency, setFrequency] =
-    useState<DonationFrequency>(defaultFrequency);
+  const [frequency, setFrequency] = useState<DonationFrequency>(
+    hasOneTimeOption ? "one_time" : "monthly"
+  );
   const [selectedPreset, setSelectedPreset] = useState<number | "custom">(20);
   const [customAmount, setCustomAmount] = useState<string>("");
   const [donorName, setDonorName] = useState<string>("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  const effectiveFrequency: DonationFrequency = hasOneTimeOption
+    ? frequency
+    : "monthly";
 
   const amount = useMemo(() => {
     if (selectedPreset !== "custom") {
@@ -74,7 +78,7 @@ export function DonationFormCard({
 
     await onDonate({
       amount,
-      frequency,
+      frequency: effectiveFrequency,
       donorName: donorName.trim() || "Friend",
     });
     setSubmitting(false);
@@ -89,44 +93,49 @@ export function DonationFormCard({
         Donate to {dog.name}
       </h2>
       <p className="mt-1 text-xs text-[#6B6258]">
-        Choose your donation frequency and amount below.
+        {hasOneTimeOption
+          ? "Support monthly or make a flexible one-time gift."
+          : `Become a monthly supporter for ${dog.name}'s ongoing care.`}
       </p>
 
-      {/* Frequency Selector — Controlled by Flagsmith Experiment Default */}
-      <div className="mt-5 grid grid-cols-2 gap-1.5 rounded-xl border border-[#E6DDD0] bg-[#FAF7F2] p-1">
-        <button
-          type="button"
-          onClick={() => setFrequency("one_time")}
-          className={`rounded-lg py-2.5 text-xs font-semibold transition ${
-            frequency === "one_time"
-              ? "bg-white text-[#1E1B18] shadow-xs ring-1 ring-[#E6DDD0]"
-              : "text-[#6B6258] hover:text-[#1E1B18]"
-          }`}
-        >
-          One-time
-        </button>
-        <button
-          type="button"
-          onClick={() => setFrequency("monthly")}
-          className={`flex items-center justify-center gap-1.5 rounded-lg py-2.5 text-xs font-semibold transition ${
-            frequency === "monthly"
-              ? "bg-white text-[#1E1B18] shadow-xs ring-1 ring-[#E6DDD0]"
-              : "text-[#6B6258] hover:text-[#1E1B18]"
-          }`}
-        >
-          <span>Monthly</span>
-          {variant === "monthly_default" && (
-            <span className="rounded-full bg-[#C85A32]/15 px-1.5 py-0.5 text-[10px] font-bold text-[#C85A32]">
-              Best
+      {/* Control = Permanent Monthly only; Treatment (Variant_1) adds One-time option */}
+      {hasOneTimeOption ? (
+        <div className="mt-5 grid grid-cols-2 gap-1.5 rounded-xl border border-[#E6DDD0] bg-[#FAF7F2] p-1">
+          <button
+            type="button"
+            onClick={() => setFrequency("monthly")}
+            className={`rounded-lg py-2.5 text-xs font-semibold transition ${
+              effectiveFrequency === "monthly"
+                ? "bg-white text-[#1E1B18] shadow-xs ring-1 ring-[#E6DDD0]"
+                : "text-[#6B6258] hover:text-[#1E1B18]"
+            }`}
+          >
+            Monthly
+          </button>
+          <button
+            type="button"
+            onClick={() => setFrequency("one_time")}
+            className={`flex items-center justify-center gap-1.5 rounded-lg py-2.5 text-xs font-semibold transition ${
+              effectiveFrequency === "one_time"
+                ? "bg-white text-[#1E1B18] shadow-xs ring-1 ring-[#E6DDD0]"
+                : "text-[#6B6258] hover:text-[#1E1B18]"
+            }`}
+          >
+            <span>One-time</span>
+            <span className="rounded-full bg-[#1E5645]/12 px-1.5 py-0.5 text-[10px] font-bold text-[#1E5645]">
+              New
             </span>
-          )}
-        </button>
-      </div>
+          </button>
+        </div>
+      ) : (
+        <div className="mt-4 inline-flex items-center rounded-full bg-[#FAF7F2] px-3 py-1 text-[11px] font-semibold text-[#1E5645] ring-1 ring-[#E6DDD0]">
+          Monthly Recurring Donation · Cancel anytime
+        </div>
+      )}
 
-      {frequency === "monthly" && (
+      {effectiveFrequency === "monthly" && hasOneTimeOption && (
         <p className="mt-2 text-xs text-[#1E5645]">
-          Recurring monthly support for {dog.name}&apos;s ongoing care · Cancel
-          anytime.
+          Recurring monthly support for {dog.name}&apos;s care · Cancel anytime.
         </p>
       )}
 
@@ -171,7 +180,7 @@ export function DonationFormCard({
             className="ml-2 w-full bg-transparent text-sm text-[#1E1B18] placeholder-[#9B9184] outline-none"
           />
           <span className="text-xs text-[#9B9184]">
-            {frequency === "monthly" ? "USD / mo" : "USD"}
+            {effectiveFrequency === "monthly" ? "USD / mo" : "USD"}
           </span>
         </div>
       </div>
@@ -209,7 +218,7 @@ export function DonationFormCard({
             <Heart className="h-4 w-4 fill-current" />
             {amount >= 1
               ? `Donate ${formatCurrency(amount)}${
-                  frequency === "monthly" ? " / month" : ""
+                  effectiveFrequency === "monthly" ? " / month" : ""
                 }`
               : "Enter an amount"}
           </>

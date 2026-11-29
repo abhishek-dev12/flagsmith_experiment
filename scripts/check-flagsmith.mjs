@@ -76,8 +76,8 @@ async function main() {
         `\n[WARN] Flag "${EXPERIMENT_FLAG}" was not found in this environment.\n` +
           `Create it in Flagsmith -> Features -> Create Feature:\n` +
           `  Name: ${EXPERIMENT_FLAG}\n` +
-          `  Default Value: one_time_default\n` +
-          `  Variation: monthly_default\n`
+          `  Default Value: monthly_only\n` +
+          `  Variation: with_one_time\n`
       );
     } else {
       console.log(`Flag Found       : ${EXPERIMENT_FLAG} (enabled=${flag.enabled}, value=${flag.value})`);

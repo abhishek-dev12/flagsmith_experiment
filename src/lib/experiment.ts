@@ -1,12 +1,12 @@
-export type FrequencyVariant = "one_time_default" | "monthly_default";
+export type FrequencyVariant = "monthly_only" | "with_one_time";
 export type DonationFrequency = "one_time" | "monthly";
 
 export const EXPERIMENT_FLAG = "donation_default_frequency";
 export const CONVERSION_EVENT = "donation_completed";
 
 export const VALID_VARIANTS: readonly FrequencyVariant[] = [
-  "one_time_default",
-  "monthly_default",
+  "monthly_only",
+  "with_one_time",
 ];
 
 export const DONATION_AMOUNTS = [10, 20, 50, 100] as const;
@@ -18,14 +18,14 @@ export interface VariantMeta {
 }
 
 export const VARIANT_META: Record<FrequencyVariant, VariantMeta> = {
-  one_time_default: {
-    id: "one_time_default",
-    shortLabel: "One-Time Default",
+  monthly_only: {
+    id: "monthly_only",
+    shortLabel: "Monthly Only",
     role: "Control (A)",
   },
-  monthly_default: {
-    id: "monthly_default",
-    shortLabel: "Monthly Default",
+  with_one_time: {
+    id: "with_one_time",
+    shortLabel: "Monthly + One-Time",
     role: "Treatment (B)",
   },
 };
@@ -50,20 +50,34 @@ export interface DonationResult {
 
 const VISITOR_STORAGE_KEY = "flagsmith_experiment_visitor_id";
 
-export function normalizeVariant(rawValue: unknown): FrequencyVariant {
+export function normalizeVariant(
+  rawValue: unknown,
+  flagVariant?: string | null
+): FrequencyVariant {
   if (typeof rawValue === "string") {
     const normalized = rawValue.trim().toLowerCase();
     if (
-      normalized === "monthly_default" ||
-      normalized === "monthly" ||
-      normalized === "recurring" ||
-      normalized === "treatment" ||
-      normalized === "variant_b"
+      normalized === "with_one_time" ||
+      normalized === "one_time_added" ||
+      normalized === "add_one_time" ||
+      normalized === "treatment"
     ) {
-      return "monthly_default";
+      return "with_one_time";
+    }
+    if (normalized === "monthly_only" || normalized === "control") {
+      return "monthly_only";
     }
   }
-  return "one_time_default";
+
+  // Fallback to Flagsmith's experiment variation slot (Control vs Variant_1)
+  if (typeof flagVariant === "string") {
+    const v = flagVariant.trim().toLowerCase();
+    if (v && v !== "control") {
+      return "with_one_time";
+    }
+  }
+
+  return "monthly_only";
 }
 
 export function generateVisitorId(): string {

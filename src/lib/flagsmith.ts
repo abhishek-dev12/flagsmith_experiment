@@ -33,7 +33,7 @@ export function buildFlagsmithInitOptions(params: {
       environmentID: "local-preview-mode",
       preventFetch: true,
       defaultFlags: {
-        [EXPERIMENT_FLAG]: { enabled: true, value: "one_time_default" },
+        [EXPERIMENT_FLAG]: { enabled: true, value: "monthly_only" },
       },
     };
   }
@@ -44,7 +44,7 @@ export function buildFlagsmithInitOptions(params: {
     identity: params.visitorId,
     enableEvents: true,
     defaultFlags: {
-      [EXPERIMENT_FLAG]: { enabled: true, value: "one_time_default" },
+      [EXPERIMENT_FLAG]: { enabled: true, value: "monthly_only" },
     },
   };
 }

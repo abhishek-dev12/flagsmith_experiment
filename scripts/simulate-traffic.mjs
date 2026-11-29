@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 /**
- * Flagsmith Experiment — One-Time vs Monthly Donation A/B Traffic Simulator
+ * Flagsmith Experiment — Monthly-Only vs Monthly + One-Time A/B Simulator
  *
  * Simulates 300 unique visitors evaluating `donation_default_frequency` via
  * Flagsmith (`getExperimentFlag` -> automatic `$flag_exposure`) and firing
  * `donation_completed` (`trackEvent` with numeric `value` in USD):
  *
- *   - one_time_default (Control A): ~24% conversion rate, ~$28 avg gift
- *   - monthly_default  (Variant B): ~15% conversion rate, ~$22 avg monthly gift
+ *   - monthly_only  (Control A): ~14% conversion rate, ~$22 avg monthly gift
+ *   - with_one_time (Variant B): ~26% conversion rate, ~$28 avg gift
  *
  * Usage:
  *   npm run simulate                  # Run 300 live visitors against Flagsmith
@@ -25,22 +25,22 @@ const CONVERSION_EVENT = "donation_completed";
 const DOG_IDS = ["milo", "bella", "bruno", "coco", "rocky", "daisy"];
 
 const VARIANT_PROFILES = {
-  one_time_default: {
-    conversionRate: 0.24,
-    amountWeights: [
-      { amount: 10, weight: 0.30 },
-      { amount: 20, weight: 0.42 },
-      { amount: 50, weight: 0.20 },
-      { amount: 100, weight: 0.08 },
-    ],
-  },
-  monthly_default: {
-    conversionRate: 0.15,
+  monthly_only: {
+    conversionRate: 0.14,
     amountWeights: [
       { amount: 10, weight: 0.42 },
       { amount: 20, weight: 0.38 },
       { amount: 50, weight: 0.15 },
       { amount: 100, weight: 0.05 },
+    ],
+  },
+  with_one_time: {
+    conversionRate: 0.26,
+    amountWeights: [
+      { amount: 10, weight: 0.28 },
+      { amount: 20, weight: 0.42 },
+      { amount: 50, weight: 0.22 },
+      { amount: 100, weight: 0.08 },
     ],
   },
 };
@@ -83,20 +83,28 @@ function parseArgs(argv) {
   return { count, concurrency, dryRun };
 }
 
-function normalizeVariant(rawValue) {
+function normalizeVariant(rawValue, flagVariant) {
   if (typeof rawValue === "string") {
     const normalized = rawValue.trim().toLowerCase();
     if (
-      normalized === "monthly_default" ||
-      normalized === "monthly" ||
-      normalized === "recurring" ||
-      normalized === "treatment" ||
-      normalized === "variant_b"
+      normalized === "with_one_time" ||
+      normalized === "one_time_added" ||
+      normalized === "add_one_time" ||
+      normalized === "treatment"
     ) {
-      return "monthly_default";
+      return "with_one_time";
+    }
+    if (normalized === "monthly_only" || normalized === "control") {
+      return "monthly_only";
     }
   }
-  return "one_time_default";
+  if (typeof flagVariant === "string") {
+    const v = flagVariant.trim().toLowerCase();
+    if (v && v !== "control") {
+      return "with_one_time";
+    }
+  }
+  return "monthly_only";
 }
 
 function pickWeightedAmount(variant) {
@@ -136,15 +144,15 @@ async function main() {
 
   const runTag = crypto.randomBytes(3).toString("hex");
   const stats = {
-    one_time_default: { exposures: 0, enrolled: 0, donations: 0, totalRaised: 0 },
-    monthly_default: { exposures: 0, enrolled: 0, donations: 0, totalRaised: 0 },
+    monthly_only: { exposures: 0, enrolled: 0, donations: 0, totalRaised: 0 },
+    with_one_time: { exposures: 0, enrolled: 0, donations: 0, totalRaised: 0 },
   };
   let errors = 0;
   let completed = 0;
 
   if (dryRun) {
     for (let i = 0; i < count; i++) {
-      const variant = i % 2 === 0 ? "one_time_default" : "monthly_default";
+      const variant = i % 2 === 0 ? "monthly_only" : "with_one_time";
       const profile = VARIANT_PROFILES[variant];
       stats[variant].exposures += 1;
       stats[variant].enrolled += 1;
@@ -181,7 +189,7 @@ async function main() {
         });
 
         const flag = client.getExperimentFlag(EXPERIMENT_FLAG);
-        const variant = normalizeVariant(flag?.value);
+        const variant = normalizeVariant(flag?.value, flag?.variant);
         const inExperiment = Boolean(flag?.experiment?.inExperiment);
 
         stats[variant].exposures += 1;
@@ -200,7 +208,7 @@ async function main() {
               dog_id: dogId,
               variant,
               selected_frequency:
-                variant === "monthly_default" ? "monthly" : "one_time",
+                variant === "with_one_time" ? "one_time" : "monthly",
               simulated: true,
               run: runTag,
             },
@@ -265,8 +273,8 @@ function printSummary(stats, count, errors, dryRun, runTag) {
       );
     } else {
       console.log(
-        "Events flushed! Open Flagsmith -> Experimentation -> Results to view\n" +
-          "your Bayesian conversion rate & average gift results.\n"
+        "Events flushed! Open Flagsmith -> Experimentation -> Results and click Refresh\n" +
+          "to view your Bayesian conversion rate & lift.\n"
       );
     }
   }
